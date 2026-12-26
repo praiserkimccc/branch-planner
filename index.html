@@ -266,6 +266,9 @@ h1.T{font-size:clamp(30px,4vw,48px);line-height:1.05;margin:0;color:var(--ink)}
 .blk.fit{font-size:9.5px;line-height:1.1;padding:1px 3px}.blk.fit2{font-size:8.5px;line-height:1.05;padding:1px 2px;word-break:break-all}
 .blk.short{font-size:8.5px;line-height:calc(var(--sh) - 5px);padding:0 3px;white-space:nowrap;text-overflow:ellipsis;border-width:1px}
 .blk.moving{opacity:.85;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:5;cursor:grabbing}
+.mvtip{position:absolute;left:2px;z-index:6;background:var(--ink);color:var(--paper);font-size:12px;font-weight:700;line-height:1;padding:4px 7px;border-radius:7px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.lane[data-l="d"] .mvtip{left:auto;right:2px}
+.blk{-webkit-touch-callout:none}
 .blk{touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .mark{position:absolute;left:0;right:0;height:var(--sh);background:color-mix(in srgb,var(--red) 35%,transparent)}
 .tgh{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin:8px 2px 3px}
@@ -677,33 +680,45 @@ function timeGrid(k,day,date,RB,ME){RB=RB||[];
       b.textContent='↻ '+nm;if(r.b===r.a)b.classList.add('short');b.style.setProperty('--lc',penVar(r.c));b.style.top=`calc(var(--sh)*${r.a} + 1px)`;b.style.height=`calc(var(--sh)*${r.b-r.a+1} - 3px)`;lane.append(b)})}
     if(date&&ME){const lane=tg.querySelector('.lane[data-l="p"]');if(lane)(ME[1].days[date.getDate()]||[]).filter(x=>!x.rep&&x.a!=null&&(x.t||'').trim()).forEach(it=>{
       const b=h('button',{class:'blk mevb',type:'button','aria-label':`월간 일정: ${slotLabel(it.a)}부터 ${slotLabel(it.b+1)}까지 ${it.t}`,onclick:()=>mevSheet(it)});
-      b.textContent=it.t;if(it.b===it.a)b.classList.add('short');b.style.setProperty('--lc',penVar(it.c));b.style.top=`calc(var(--sh)*${it.a} + 1px)`;b.style.height=`calc(var(--sh)*${it.b-it.a+1} - 3px)`;lane.append(b)})}
+      b.textContent=it.t;if(it.b===it.a)b.classList.add('short');b.style.setProperty('--lc',penVar(it.c));b.style.top=`calc(var(--sh)*${it.a} + 1px)`;b.style.height=`calc(var(--sh)*${it.b-it.a+1} - 3px)`;lane.append(b);moveable(null,b,{only:'p',get:()=>({l:'p',s:it.a,e:it.b}),set:(l,s,e)=>{it.a=s;it.b=e;save(ME[0])}})})}
     day.blocks.forEach(bl=>{const lane=tg.querySelector(`.lane[data-l="${bl.l}"]`);if(!lane)return;
       const b=h('button',{class:'blk',type:'button','aria-label':`${slotLabel(bl.s)}부터 ${slotLabel(bl.e+1)}까지 ${bl.t||''}`,onclick:()=>edit(bl,false)});
       b.textContent=bl.t||'';if(bl.e===bl.s)b.classList.add('short');b.style.setProperty('--lc',penVar(bl.c));b.style.top=`calc(var(--sh)*${bl.s} + 1px)`;b.style.height=`calc(var(--sh)*${bl.e-bl.s+1} - 3px)`;lane.append(b);moveable(bl,b)});fitBlks(tg)}
-  /* drag an existing block to another time (or the other lane) */
-  function moveable(bl,b){let st=null,suppress=false;const len=bl.e-bl.s;
-    const lanes=()=>[...tg.querySelectorAll('.lane')];
-    const begin=(x,y)=>{const ln=b.parentNode;st={x,y,grab:slotY(ln,y)-bl.s,l:bl.l,s:bl.s,drag:false}};
-    const arm=()=>{st.drag=true;b.classList.add('moving');navigator.vibrate&&navigator.vibrate(15)};
-    const move=(x,y)=>{const ls=lanes();let ln=ls.find(l=>{const r=l.getBoundingClientRect();return x>=r.left&&x<=r.right})||b.parentNode;
-      let ns=Math.max(0,Math.min(39-len,slotY(ln,y)-st.grab));st.l=ln.dataset.l;st.s=ns;
-      if(b.parentNode!==ln)ln.append(b);b.style.top=`calc(var(--sh)*${ns} + 1px)`};
-    const finish=()=>{const s0=st;st=null;b.classList.remove('moving');if(!s0||!s0.drag)return false;suppress=true;setTimeout(()=>suppress=false,50);
-      if(s0.s!==bl.s||s0.l!==bl.l){bl.s=s0.s;bl.e=s0.s+len;bl.l=s0.l;save(k);status(`${slotLabel(bl.s)}~${slotLabel(bl.e+1)}로 옮겼어요`)}draw();return true};
+  /* drag an existing block to another time (or the other lane): mouse drags right away, touch holds ~0.25s first */
+  function moveable(bl,b,o){o=o||{};const get=o.get||(()=>({l:bl.l,s:bl.s,e:bl.e})),only=o.only||null;
+    const set=o.set||((l,s,e)=>{bl.l=l;bl.s=s;bl.e=e;save(k)});
+    let st=null,suppress=false,tip=null,raf=0,lx=0,ly=0;
+    const lanes=()=>[...tg.querySelectorAll('.lane')].filter(l=>!only||l.dataset.l===only);
+    const showTip=(ln,s,len)=>{if(!tip)tip=h('div',{class:'mvtip','aria-hidden':'true'});if(tip.parentNode!==ln)ln.append(tip);
+      tip.textContent=`${slotLabel(s)}~${slotLabel(s+len+1)}`;tip.style.top=`calc(var(--sh)*${s} - 22px)`};
+    const begin=(x,y)=>{const c=get();st={x,y,grab:slotY(b.parentNode,y)-c.s,l:c.l,s:c.s,len:c.e-c.s,drag:false}};
+    const edge=()=>{raf=0;if(!st||!st.drag)return;const m=70,H=innerHeight;let dy=ly<m?-Math.ceil((m-ly)/6):ly>H-m?Math.ceil((ly-(H-m))/6):0;
+      if(dy){scrollBy(0,dy);move(lx,ly);raf=requestAnimationFrame(edge)}};
+    const arm=()=>{if(!st)return;st.drag=true;b.classList.add('moving');showTip(b.parentNode,st.s,st.len);navigator.vibrate&&navigator.vibrate(15)};
+    const move=(x,y)=>{lx=x;ly=y;const ls=lanes();const ln=ls.find(l=>{const r=l.getBoundingClientRect();return x>=r.left&&x<=r.right})||b.parentNode;
+      const ns=Math.max(0,Math.min(39-st.len,slotY(ln,y)-st.grab));st.l=ln.dataset.l;st.s=ns;
+      if(b.parentNode!==ln)ln.append(b);b.style.top=`calc(var(--sh)*${ns} + 1px)`;showTip(ln,ns,st.len);
+      if(!raf&&(y<70||y>innerHeight-70))raf=requestAnimationFrame(edge)};
+    const finish=()=>{const s0=st;st=null;cancelAnimationFrame(raf);raf=0;b.classList.remove('moving');if(tip){tip.remove();tip=null}
+      if(!s0||!s0.drag)return false;suppress=true;setTimeout(()=>suppress=false,80);const c=get();
+      if(s0.s!==c.s||s0.l!==c.l){set(s0.l,s0.s,s0.s+s0.len);status(`${slotLabel(s0.s)}~${slotLabel(s0.s+s0.len+1)}로 옮겼어요`)}draw();return true};
     b.addEventListener('click',e=>{if(suppress){e.stopImmediatePropagation();e.preventDefault()}},true);
-    b.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;begin(e.clientX,e.clientY);
+    b.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button)return;begin(e.clientX,e.clientY);
       const mv=ev=>{if(!st)return;if(!st.drag&&Math.hypot(ev.clientX-st.x,ev.clientY-st.y)>5)arm();if(st.drag)move(ev.clientX,ev.clientY)};
       const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);finish()};
       window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up)});
     let tm;
-    b.addEventListener('touchstart',e=>{if(e.touches.length>1)return;const t=e.touches[0];begin(t.clientX,t.clientY);
-      if(t.touchType==='stylus')arm();else tm=setTimeout(()=>{if(st)arm()},280)},{passive:true});
+    /* while holding, stop the page from scrolling (iOS / Android / Claude app) */
+    const block=e=>{if(st&&st.drag&&e.cancelable)e.preventDefault()};
+    const endT=()=>{window.removeEventListener('touchmove',block,{passive:false});clearTimeout(tm)};
+    b.addEventListener('touchstart',e=>{if(e.touches.length>1){st=null;return}const t=e.touches[0];begin(t.clientX,t.clientY);
+      window.addEventListener('touchmove',block,{passive:false});
+      if(t.touchType==='stylus')arm();else tm=setTimeout(arm,250)},{passive:true});
     b.addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0];
-      if(st.drag){e.preventDefault();move(t.clientX,t.clientY);return}
-      if(Math.hypot(t.clientX-st.x,t.clientY-st.y)>8){clearTimeout(tm);st=null}},{passive:false});
-    b.addEventListener('touchend',e=>{clearTimeout(tm);if(finish())e.preventDefault()});
-    b.addEventListener('touchcancel',()=>{clearTimeout(tm);if(st){st=null;b.classList.remove('moving');draw()}});
+      if(st.drag){if(e.cancelable)e.preventDefault();move(t.clientX,t.clientY);return}
+      if(Math.hypot(t.clientX-st.x,t.clientY-st.y)>10){clearTimeout(tm);st=null;endT()}},{passive:false});
+    b.addEventListener('touchend',e=>{endT();if(finish()&&e.cancelable)e.preventDefault()});
+    b.addEventListener('touchcancel',()=>{endT();if(st&&st.drag){finish()}else st=null});
     b.addEventListener('contextmenu',e=>e.preventDefault())}
   draw();return tg}
 
@@ -1079,7 +1094,7 @@ V.help=()=>{
     [b('To-do 우선순위: '),'오른쪽 네모를 누를 때마다 A(높음)→B→C→없음으로 바뀌어요. [A→C 정렬]을 누르면 우선순위 순서로 정리되고 끝낸 일은 아래로 가요.'],
     [b('To-do 옮기기: '),'못 한 일은 줄 오른쪽 ↪ 버튼으로 내일·모레·다음 주 또는 원하는 날짜로 옮겨요. 체크와 우선순위도 같이 옮겨져요.'],
     [b('시간 블록 만들기: '),'PLAN이나 DONE 칸을 꾹 누른 채 아래로 끌어요 (마우스는 바로 끌기, 애플펜슬은 바로 긋기). 시작 칸과 끝 칸을 차례로 눌러도 돼요.'],
-    [b('시간 블록 옮기기: '),'블록을 끌면 다른 시간이나 PLAN↔DONE으로 옮겨져요. 터치는 꾹 누른 뒤 끌어요.'],
+    [b('시간 블록 옮기기: '),'블록을 끌면 다른 시간이나 PLAN↔DONE으로 옮겨져요. 폰·패드는 블록을 꾹 누르고(살짝 진동) 그대로 끌면 돼요. 끄는 동안 바뀔 시간이 위에 보이고, 화면 위·아래 끝으로 가면 저절로 넘어가요. 월간에 시간을 정한 일정도 PLAN 안에서 옮길 수 있어요.'],
     [b('시간 블록 고치기: '),'블록을 누르면 내용·색·시간을 바꾸거나 지울 수 있어요. PLAN 블록은 [DONE에 그대로 입력] / [DONE에 수정해서 입력]으로 실제 한 일을 기록해요.'],
     [b('반복 시간 블록: '),'[+ 반복 시간 블록] 또는 블록의 [↻ 이 블록 반복하기]로 기간·요일·시간을 정해 반복해요. 점선 테두리로 보여요.'],
     [b('해시태그(#): '),'단어를 쓰고 띄어쓰기나 엔터를 누르면 #태그가 돼요. 태그를 누르면 고칠 수 있고, 빈 칸에서 지우기 키를 누르면 앞 태그를 고쳐요.'],
