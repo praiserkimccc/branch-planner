@@ -100,6 +100,8 @@ h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0;letter-spacing:-.02e
 label.f,.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}.f>*{color:var(--ink)}
 input:not([type=checkbox]),select{font-size:16px;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:9px 12px;min-height:44px;width:100%}input[type=checkbox]{width:22px;height:22px;accent-color:var(--main)}
 input::placeholder{color:var(--mute);opacity:.7}input.amt{text-align:right;font-variant-numeric:tabular-nums}
+/* 날짜 칸: 아이폰에서는 기본 모양이 칸보다 넓어져서, 모양을 끄고 칸 너비에 맞춘다 */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%}input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.5em}.f{grid-template-columns:minmax(0,1fr)}
 .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}
 details.flt{border:1px solid var(--line);border-radius:12px;padding:0 14px}details.flt summary{cursor:pointer;padding:11px 0;font-weight:500}details.flt[open]{padding-bottom:14px}
 .ar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;border-top:1px solid var(--line);padding:10px 4px}.ar .nm{overflow-wrap:anywhere}.ar small{display:block;font-size:13px;color:var(--mute)}.ar .v{font-weight:700;font-size:18px;text-align:right}
