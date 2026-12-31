@@ -1,7 +1,7 @@
 {
 /* ───── 기본값 ───── */
 const YEAR=2027,MIN=YEAR+'-01-01',MAX=YEAR+'-12-31';
-const TYPES=['현금','체크카드','신용카드','충전머니','저축','투자','연금','포인트'];
+const TYPES=['현금','체크카드','신용카드','충전머니','저축','투자','연금','포인트','대출'],DEBT=t=>t==='신용카드'||t==='대출';
 const DEFCAT={income:['월급','부수입','용돈','상여','금융소득'].map((n,i)=>({id:'i'+(i+1),n})).concat({id:'settle',n:'정산'},{id:'iprj',n:'프로젝트'},{id:'ietc',n:'기타'}),
  expense:['식비','카페비','교통/차량','문화생활','마트/편의점','패션/미용','생활용품','주거/통신','건강','보험','교육','경조사/회비','가족','선물','헌금'].map((n,i)=>({id:'e'+(i+1),n})).concat({id:'eprj',n:'프로젝트'},{id:'eetc',n:'기타'})};
 const HOL={'01-01':'신정','02-06':'설 연휴','02-07':'설날','02-08':'설 연휴','02-09':'대체공휴일','03-01':'삼일절','05-01':'노동절','05-03':'대체공휴일','05-05':'어린이날','05-13':'부처님오신날','06-06':'현충일','07-17':'제헌절','07-19':'대체공휴일','08-15':'광복절','08-16':'대체공휴일','09-14':'추석 연휴','09-15':'추석','09-16':'추석 연휴','10-03':'개천절','10-04':'대체공휴일','10-09':'한글날','10-11':'대체공휴일','12-25':'성탄절','12-27':'대체공휴일'};
@@ -220,6 +220,11 @@ const HELP=[
  '내 자산끼리 돈을 옮길 때 써요. 출금 자산에서는 빠지고 입금 자산에는 더해져요.',
  '카드값을 낼 때도 이동으로 적어요. 출금은 통장이나 체크카드, 입금은 신용카드예요. 지출로 또 적으면 두 번 쓴 것이 돼요.',
  '이동은 총수입과 총지출에 들어가지 않아요.']],
+['대출','assets','자산 보기',[
+ '자산에서 <b>대출</b>을 추가하고 남은 원금을 갚을 금액으로 적어요. 가진 돈이 아니라 <b>갚을 돈</b>에 더해져요.',
+ '갚을 때는 둘로 나눠 적어요. <b>원금</b>은 통장에서 대출로 이동, <b>이자</b>는 지출이에요. 원금은 총지출에 들어가지 않고 남은 대출만 줄어요.',
+ '새로 빌렸다면 대출에서 통장으로 이동해요. 빌린 돈은 총수입에 들어가지 않아요.',
+ '매달 같은 날 갚는다면 <b>정기 지출</b>에 원금(이동)과 이자(지출)를 하나씩 등록해 두면 편해요.']],
 ['충전머니','assets','자산 보기',[
  '네이버페이, 카카오페이, 쿠팡처럼 충전해서 쓰는 돈이에요. 자산에서 충전머니로 하나씩 만들어 두세요.',
  '지출의 자산으로 충전머니를 고르면 남은 돈을 보고, 모자라면 <b>충전도 함께 적기</b>가 저절로 켜져요. 금액은 1만 원 단위로 채워지고 바꿀 수 있어요.',
@@ -266,7 +271,7 @@ const HELP=[
  '돋보기를 누르고 내용, 태그, 분류, 자산, 금액으로 찾아요.',
  '자산, 분류, 소분류, 만족도, 기간을 골라 원하는 기록만 볼 수 있어요. 여러 조건을 함께 골라도 돼요. 식비 같은 대분류를 고르면 그 아래에 소분류가 나와요.']],
 ['자산과 시작점','assets','자산 보기',[
- '잔액은 시작금액에 그 뒤의 기록을 더하고 빼서 계산해요. 신용카드는 갚을 금액을 적어요.',
+ '잔액은 시작금액에 그 뒤의 기록을 더하고 빼서 계산해요. 신용카드와 대출은 갚을 금액을 적어요.',
  '오래 쉬었다가 다시 쓸 때는 <b>새 시작점으로 재설정</b>을 눌러 그날의 실제 금액을 적으세요. 이전 기록과 그때의 잔액은 바뀌지 않아요.',
  '자산 화면의 <b>순서 바꾸기</b>에서 현금, 체크카드 같은 종류와 그 안의 자산 순서를 정해요. 기록할 때 고르는 목록도 같은 순서로 나와요.',
  '더는 안 쓰는 자산은 수정에서 숨길 수 있어요.']],
@@ -414,7 +419,7 @@ function setupView(){SU.rows.sort((a,b)=>TYPES.indexOf(a.t)-TYPES.indexOf(b.t));
  <div class="fg" style="margin:18px 0;max-width:420px"><label class="f">시작일<input type="date" id="su-d" min="${MIN}" max="${MAX}" value="${SU.d}"></label></div>
  <div class="f" style="margin-bottom:18px"><span class="mu">자산 추가</span><div class="chips">${TYPES.map(t=>`<button class="chip" data-act="suadd" data-t="${t}">+ ${t}</button>`).join('')}</div></div>
  ${SU.rows.length?'':'<p class="al">위에서 쓰고 있는 자산을 누르면 여기에 입력 칸이 생겨요. 같은 종류를 여러 개 추가해도 돼요.</p>'}
- ${SU.rows.map((r,i)=>`<div class="su"><select class="t" id="su-t${i}" data-su="t" data-i="${i}" aria-label="종류">${TYPES.map(t=>`<option ${t===r.t?'selected':''}>${t}</option>`).join('')}</select><input class="n" id="su-n${i}" data-su="n" data-i="${i}" value="${esc(r.n)}" placeholder="이름 (예: 국민 체크카드)" aria-label="이름"><input class="a amt" id="su-o${i}" data-su="o" data-i="${i}" inputmode="text" value="${esc(r.o)}" placeholder="${r.t==='신용카드'?'갚을 금액':'시작금액'}" aria-label="${r.t==='신용카드'?'갚을 금액':'시작금액'}"><input class="m" id="su-m${i}" data-su="m" data-i="${i}" value="${esc(r.m)}" placeholder="메모" aria-label="메모"><button class="ic x" data-act="surm" data-i="${i}" aria-label="빼기">✕</button></div>`).join('')}
+ ${SU.rows.map((r,i)=>`<div class="su"><select class="t" id="su-t${i}" data-su="t" data-i="${i}" aria-label="종류">${TYPES.map(t=>`<option ${t===r.t?'selected':''}>${t}</option>`).join('')}</select><input class="n" id="su-n${i}" data-su="n" data-i="${i}" value="${esc(r.n)}" placeholder="이름 (예: 국민 체크카드)" aria-label="이름"><input class="a amt" id="su-o${i}" data-su="o" data-i="${i}" inputmode="text" value="${esc(r.o)}" placeholder="${DEBT(r.t)?'갚을 금액':'시작금액'}" aria-label="${DEBT(r.t)?'갚을 금액':'시작금액'}"><input class="m" id="su-m${i}" data-su="m" data-i="${i}" value="${esc(r.m)}" placeholder="메모" aria-label="메모"><button class="ic x" data-act="surm" data-i="${i}" aria-label="빼기">✕</button></div>`).join('')}
  <div class="acts" style="margin-top:18px"><button class="btn r" data-act="sugo" ${SU.rows.length?'':'disabled'}>이대로 시작하기</button></div>${BETA?'':`<p class="mu" style="margin-top:18px">예전에 저장한 백업 파일이 있나요? <label style="color:var(--mt);text-decoration:underline;cursor:pointer">백업에서 복원<input type="file" id="rs-file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label></p>`}<p class="mu" id="rs-p" role="status">${esc(RSMSG)}</p><p class="err" id="su-e" role="alert" style="margin-top:10px"></p>`}
 
 /* ───── 입력창 ───── */
@@ -499,12 +504,12 @@ tx(x){const e=!!x.id,o=x.k==='out',s0=x.c==='settle'&&x.k==='in',cand=Object.val
  <label class="f">태그<input id="d-g" data-f="g" autocomplete="off" value="${esc(x.g)}" placeholder="띄어쓰기로 여러 개 (예: 여행 팀모임)"></label>${tagChips(x)}
  ${foot(e?'<button type="button" class="btn g" data-act="ddel">삭제</button><button type="button" class="btn g" data-act="dcopy">복사</button>'+(o&&!x.sp&&!x.by?'<button type="button" class="btn g" data-act="refund">환불</button>':''):'',e?'':'<button type="button" class="btn g" data-act="dmore">저장하고 하나 더</button>')}</form>`},
 asset(x){const s=ST.find(s=>s.id===x.sid)||ST[ST.length-1];return `<form>${head(x.id?'자산 수정':'자산 추가')}<div class="f"><span class="mu">종류</span><div class="chips">${TYPES.map(t=>`<button type="button" class="chip ${x.ty===t?'on':''}" data-act="dty" data-v="${t}">${t}</button>`).join('')}</div></div><label class="f">이름<input id="d-n" data-f="n" data-auto value="${esc(x.n)}" placeholder="예: 국민 체크카드"></label>
- <label class="f">${x.ty==='신용카드'?'갚을 금액':'시작금액'} (${kd(s.d)} 시작점 기준)<input class="amt" id="d-o" data-f="o" inputmode="text" value="${esc(x.o)}" placeholder="0"></label><label class="f">메모<input id="d-m" data-f="m" value="${esc(x.m)}"></label>
+ <label class="f">${DEBT(x.ty)?'갚을 금액':'시작금액'} (${kd(s.d)} 시작점 기준)<input class="amt" id="d-o" data-f="o" inputmode="text" value="${esc(x.o)}" placeholder="0"></label><label class="f">메모<input id="d-m" data-f="m" value="${esc(x.m)}"></label>
  ${x.id?`<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="d-h" data-f="h" ${x.h?'checked':''}> 숨기기 (기록과 잔액은 그대로 남아요)</label>`:''}
  ${foot(x.id&&!TX.some(t=>t.s===x.id||t.t===x.id)&&![...RC,...FV].some(t=>t.s===x.id||t.t===x.id)?'<button type="button" class="btn g" data-act="adel">삭제</button>':'')}</form>`},
 start(x){return `<form>${head(x.id?'시작점 수정':'새 시작점으로 재설정')}${x.id?'':'<p>이 날짜부터 잔액을 새로 계산해요. 이전 기록과 이전 잔액은 바뀌지 않아요.</p>'}<div class="fg"><label class="f">시작일<input type="date" id="d-d" data-f="d" min="${MIN}" max="${MAX}" value="${x.d}"></label><label class="f">메모<input id="d-m" data-f="m" value="${esc(x.m)}" placeholder="예: 6월부터 다시"></label></div>
  <div class="acts"><span class="mu" style="flex:1">그날을 시작할 때 실제로 있는 금액을 적어 주세요.</span>${x.id?'':'<button type="button" class="ic" data-act="sfill">계산된 잔액 넣기</button><button type="button" class="ic" data-act="szero">모두 0</button>'}</div>
- <div>${A.filter(a=>!a.h||x.o[a.id]).map(a=>`<div class="ar" style="grid-template-columns:minmax(0,1fr) minmax(0,170px)"><span class="nm">${esc(a.n)}<small>${a.t}${a.t==='신용카드'?' · 갚을 금액':''}</small></span><input class="amt" id="d-o-${esc(a.id)}" data-o="${esc(a.id)}" inputmode="text" value="${esc(x.o[a.id]??'')}" placeholder="0" aria-label="${esc(a.n)} 금액"></div>`).join('')}</div>${foot('')}</form>`},
+ <div>${A.filter(a=>!a.h||x.o[a.id]).map(a=>`<div class="ar" style="grid-template-columns:minmax(0,1fr) minmax(0,170px)"><span class="nm">${esc(a.n)}<small>${a.t}${DEBT(a.t)?' · 갚을 금액':''}</small></span><input class="amt" id="d-o-${esc(a.id)}" data-o="${esc(a.id)}" inputmode="text" value="${esc(x.o[a.id]??'')}" placeholder="0" aria-label="${esc(a.n)} 금액"></div>`).join('')}</div>${foot('')}</form>`},
 recur(x){return `<form>${head(x.id?'정기 항목 수정':'정기 항목 추가')}${seg(x.k)}<label class="f">이름<input id="d-n" data-f="n" data-auto value="${esc(x.n)}" placeholder="예: 통신비"></label><div class="fg"><label class="f">매월<select id="d-day" data-f="day">${[...Array(31)].map((_,i)=>`<option value="${i+1}" ${+x.day===i+1?'selected':''}>${i===30?'말일 (31일)':i+1+'일'}</option>`).join('')}</select></label>${amtF(x,'기본 금액').replace('data-auto','')}</div>${asF(x)}${x.k==='tr'?'':cats(x.k==='out'?'expense':'income',x)}<label class="f">태그<input id="d-g" data-f="g" value="${esc(x.g)}" placeholder="띄어쓰기로 여러 개"></label>
  ${x.id?'<p class="mu">여기서 바꾼 내용은 앞으로 입력할 때 적용되고, 이미 입력한 기록은 바뀌지 않아요.</p>':''}${foot(x.id?'<button type="button" class="btn g" data-act="rdel">삭제</button>':'')}</form>`}
 };
@@ -516,7 +521,7 @@ const lastAsset=k=>{for(let i=TX.length-1,b=null;i>=0;i--)if(TX[i].k===k&&AM[TX[
 const newTx=o=>({k:'out',d:['day','week','month'].includes(view)&&(view==='day'||!(today()>=MIN&&today().slice(0,7)===cur.slice(0,7)))?cur:clamp(today()),a:0,c:'',n:'',g:'',st:0,so:false,sl:'',t:'',...o,s:o?.s||lastAsset(o?.k||'out')});
 const editTx=t=>({...t,g:(t.g||[]).join(' '),so:t.st>0,n:t.n||'',c:t.c||'',t:t.t||'',sl:t.sl||'',...(chOf(ck(t))?{cg:true,ca:chOf(ck(t)).a,cf:chOf(ck(t)).s}:{cg:false}),cgt:true,cat:true,ln:!!grp(t)});
 const grpTx=gp=>{const l=GP[gp],t=l[0],x=editTx({...t,a:l.reduce((a,q)=>a+q.a,0)}),c=chOf(gp);return{...x,ln:false,so:false,st:0,grp:true,sp:l.map(q=>({id:q.id,a:q.a,c:q.c,sc:q.sc||'',n:q.n||'',gv:!!q.gv,t:true})),g:[...new Set(l.flatMap(q=>q.g||[]))].join(' '),...(c?{cg:true,ca:c.a,cf:c.s}:{cg:false})}};
-const crd=(a,v)=>a==='신용카드'?-v:v;const opStr=(ty,v)=>v?won(crd(ty,v)):'';
+const crd=(a,v)=>DEBT(a)?-v:v;const opStr=(ty,v)=>v?won(crd(ty,v)):'';
 const fail=m=>{const e=$('#de');if(e)e.textContent=m;return false};
 const okd=d=>d>=MIN&&d<=MAX;
 async function writeTx(x,old){const id=x.id||nid(),rec={k:x.k,d:x.d,a:x.a,s:x.s,g:Array.isArray(x.g)?x.g:tagsOf(x.g),u:Date.now(),u0:old?.u0||old?.u||Date.now()};
