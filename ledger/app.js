@@ -131,7 +131,7 @@ addEventListener('pointerdown',()=>down=true,true);for(const n of['pointerup','p
 function sync(){derive();if(saving&&RSMSG.startsWith('복원하는'))return;if(['favs','rate','aord'].includes(DL?.kind))paint();if(V.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)&&document.activeElement.type!=='checkbox'){pend=true;return}draw()}
 V.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!(V.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName))){pend=false;draw()}},0));
 /* 글씨체: 이름, 화면용, PDF용(보통·굵게) */
-const FONTS={'':['페이퍼로지','Paperlogy',['Paperlogy-4Regular','Paperlogy-7Bold']],pre:['프리텐다드','Pretendard,Paperlogy',['Pretendard-Regular','Pretendard-Bold']],iro:['이롭게 바탕체',"'Iropke Batang',Paperlogy",['IropkeBatang-Medium','IropkeBatang-Medium']]};
+const FONTS={'':['페이퍼로지','Paperlogy',['Paperlogy-4Regular','Paperlogy-7Bold']],pre:['프리텐다드','Pretendard,Paperlogy',['Pretendard-Regular','Pretendard-Bold']],fre:['프리젠테이션','Freesentation,Paperlogy',['Freesentation-4Regular','Freesentation-7Bold']],iro:['이롭게 바탕체',"'Iropke Batang',Paperlogy",['IropkeBatang-Medium','IropkeBatang-Medium']]};
 function theme(){const t=THEMES[UI.theme]||THEMES.base,s=document.documentElement.style;s.setProperty('--main',t[1]);s.setProperty('--soft',t[2]);s.setProperty('--font',(FONTS[UI.font]||FONTS[''])[1]);s.colorScheme=UI.mode||''}
 function draw(){
  if(!ready)return;if(down){dq=true;return}theme();
@@ -284,7 +284,7 @@ const HELP=[
 ['저장과 화면','setup','설정으로',[
  BETA?'저장을 누른 기록은 지금 쓰는 브라우저에만 보관돼요. 다른 기기나 브라우저에서는 보이지 않아요.':'저장을 누른 기록은 <b>가계부 암호</b>로 잠근 뒤 내 계정에 보관돼요. 다른 기기에서도 같은 계정과 가계부 암호로 열면 이어 쓸 수 있어요.',
  '가계부 암호와 복구 코드를 둘 다 잃어버리면 만든 사람도 기록을 되살릴 수 없어요. 설정의 <b>계정과 가계부 암호</b>에서 바꿀 수 있어요.',
- '설정에서 색, 밝기, 글씨체를 바꿀 수 있어요. 글씨체는 페이퍼로지, 프리텐다드, 이롭게 바탕체 중에 고르고, PDF도 고른 글씨체로 저장돼요. 지금은 2027년 1월부터 12월까지 쓸 수 있어요.']]];
+ '설정에서 색, 밝기, 글씨체를 바꿀 수 있어요. 글씨체는 페이퍼로지, 프리텐다드, 프리젠테이션, 이롭게 바탕체 중에 고르고, PDF도 고른 글씨체로 저장돼요. 지금은 2027년 1월부터 12월까지 쓸 수 있어요.']]];
 /* 백업: 저장소의 모든 문서를 그대로 담는다 */
 let RSOLD=null,RSMSG='',RS=null;
 const dump=()=>Object.fromEntries(NAMES.map(n=>[n,Object.fromEntries([...COL[n]].filter(([id])=>!(n==='conf'&&id==='bk')))]));
