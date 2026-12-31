@@ -133,6 +133,10 @@ V.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!(V.contains(document
 /* 글씨체: 이름, 화면용, PDF용(보통·굵게) */
 const FONTS={'':['페이퍼로지','Paperlogy',['Paperlogy-4Regular','Paperlogy-7Bold']],pre:['프리텐다드','Pretendard,Paperlogy',['Pretendard-Regular','Pretendard-Bold']],fre:['프리젠테이션','Freesentation,Paperlogy',['Freesentation-4Regular','Freesentation-7Bold']],iro:['이롭게 바탕체',"'Iropke Batang',Paperlogy",['IropkeBatang-Medium','IropkeBatang-Medium']]};
 function theme(){const t=THEMES[UI.theme]||THEMES.base,s=document.documentElement.style;s.setProperty('--main',t[1]);s.setProperty('--soft',t[2]);s.setProperty('--font',(FONTS[UI.font]||FONTS[''])[1]);s.colorScheme=UI.mode||''}
+/* 금액이 칸보다 길면 그 줄의 금액을 같은 크기로 줄이고, 11px보다 작아져야 하면 칸을 세로로 쌓는다 */
+const fit=()=>{const st=(e,k)=>parseFloat(getComputedStyle(e)[k])||0;for(const g of V.querySelectorAll('.sum')){const l=[...g.querySelectorAll('b')];if(!l.length)continue;const need=()=>{l.forEach(b=>b.style.fontSize='');return Math.min(1,...l.map(b=>{const p=b.parentNode,o=g.classList.contains('one')?p.firstElementChild.offsetWidth+10:0;return b.offsetWidth?(p.clientWidth-st(p,'paddingLeft')-st(p,'paddingRight')-o)/b.offsetWidth:1}))};
+ g.classList.remove('one');let k=need();if(k<1&&st(l[0],'fontSize')*k<11){g.classList.add('one');k=need()}if(k<1){const z=Math.floor(st(l[0],'fontSize')*k*10)/10;l.forEach(b=>b.style.fontSize=z+'px')}}};
+addEventListener('resize',fit);document.fonts?.addEventListener?.('loadingdone',fit);
 function draw(){
  if(!ready)return;if(down){dq=true;return}theme();
  if(!ST.length){document.body.classList.add('su1');$('#L').innerHTML=$('#P').innerHTML='';$('#T').innerHTML=`<b>브랜치 가계부${BETA?' <i class="beta">베타</i>':''}</b>`;$('#fab').hidden=true;setupView();return}
@@ -147,7 +151,7 @@ function draw(){
  $('#tagl').innerHTML=[...new Set(TX.flatMap(t=>t.g||[]))].slice(-60).map(t=>`<option value="${esc(t)}">`).join('');
  const ph=strip();$('#P').innerHTML=ph;document.body.classList.toggle('hp',!!ph);
  V.innerHTML=(stale?`<div class="al w"><span>${esc(stale)}</span></div>`:'')+VIEWS[view]();
- if(view==='list')results();
+ if(view==='list')results();fit();
  for(const n of document.querySelectorAll('#L .on'))if(innerWidth<1200)n.parentNode.scrollLeft=n.offsetLeft-n.parentNode.clientWidth/2+30;
 }
 const txRow=(t,as)=>{ // as: 자산 필터가 하나일 때 그 자산 입장에서 표시

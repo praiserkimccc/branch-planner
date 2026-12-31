@@ -100,13 +100,17 @@ let pend=false,down=false,dq=false;const typing=()=>V.contains(document.activeEl
 addEventListener('pointerdown',()=>down=true,true);for(const n of['pointerup','pointercancel'])addEventListener(n,()=>setTimeout(()=>{down=false;if(dq){dq=false;draw()}},0),true);
 V.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!typing()){pend=false;draw()}},0));
 function sync(){if(busy)return;derive();if(!ready)return;if(typing()){pend=true;return}draw()}
+/* 금액이 칸보다 길면 그 줄의 금액을 같은 크기로 줄이고, 11px보다 작아져야 하면 칸을 세로로 쌓는다 */
+const fit=()=>{const st=(e,k)=>parseFloat(getComputedStyle(e)[k])||0;for(const g of V.querySelectorAll('.tiles')){const l=[...g.querySelectorAll('b')];if(!l.length)continue;const need=()=>{l.forEach(b=>b.style.fontSize='');return Math.min(1,...l.map(b=>{const p=b.parentNode,o=g.classList.contains('one')?p.firstElementChild.offsetWidth+10:0;return b.offsetWidth?(p.clientWidth-st(p,'paddingLeft')-st(p,'paddingRight')-o)/b.offsetWidth:1}))};
+ g.classList.remove('one');let k=need();if(k<1&&st(l[0],'fontSize')*k<11){g.classList.add('one');k=need()}if(k<1){const z=Math.floor(st(l[0],'fontSize')*k*10)/10;l.forEach(b=>b.style.fontSize=z+'px')}}{const b=V.querySelector('.hero .big');if(b){b.style.fontSize='';const h=b.closest('.hero'),w=h.clientWidth-st(h,'paddingLeft')-st(h,'paddingRight'),r=document.createRange();r.selectNodeContents(b);const n=r.getBoundingClientRect().width;if(n>w)b.style.fontSize=Math.floor(st(b,'fontSize')*w/n*10)/10+'px'}}};
+addEventListener('resize',fit);document.fonts?.addEventListener?.('loadingdone',fit);
 function draw(){if(!ready)return;if(down){dq=true;return}
  const s=document.documentElement.style;s.setProperty('--main',(THEMES[UI.theme]||THEMES.base)[1]);s.setProperty('--font',(FONTS[UI.font]||FONTS[''])[1]);s.colorScheme=UI.mode||'';
  const bad=badSet().length+FREE.length,dot=v=>v==='settle'&&bad?'<i class="dot" title="안 맞는 정산 있음"></i>':'';
  $('#L').innerHTML=NAV.map(([v,n])=>`<a href="${href(v)}" class="${v===view?'on':''}" ${v===view?'aria-current="page"':''} data-act="nav" data-v="${v}">${n}${dot(v)}</a>`).join('');
  $('#B').innerHTML=NAV.slice(0,4).map(([v,n])=>`<a href="${href(v)}" class="${v===view?'on':''}" data-act="nav" data-v="${v}">${ic(v)}${n}${dot(v)}</a>`).join('')+`<button data-act="more" class="${NAV.slice(4).some(n=>n[0]===view)?'on':''}">${ic('more')}더보기</button>`;
  if(BETA&&!$('#I').firstChild)$('#I').innerHTML='<button class="btn g" data-act="fb">피드백 쓰기</button>';$('#fab').hidden=view==='setup';
- V.innerHTML=(stale?`<div class="al w" style="margin:0 0 14px"><span>${esc(stale)}</span></div>`:'')+VIEWS[view]();if(view==='list')results();const o=V.querySelector('.mo .on');if(o)o.parentNode.scrollLeft=o.offsetLeft-o.parentNode.offsetLeft-o.parentNode.clientWidth/2+o.offsetWidth/2}
+ V.innerHTML=(stale?`<div class="al w" style="margin:0 0 14px"><span>${esc(stale)}</span></div>`:'')+VIEWS[view]();if(view==='list')results();fit();const o=V.querySelector('.mo .on');if(o)o.parentNode.scrollLeft=o.offsetLeft-o.parentNode.offsetLeft-o.parentNode.clientWidth/2+o.offsetWidth/2}
 const pbar=(sp,b,mark)=>`<u class="pb"><i class="${sp>b?'ov':''}" style="width:${b?Math.min(100,sp/b*100):0}%"></i>${mark?`<s style="left:calc(${mark}% - 1px)"></s>`:''}</u>`;
 const tile=(c,l,v)=>`<div class="${c}"><span>${l}</span><b class="num">${v}</b></div>`;
 const strip=v=>`<div class="ms${MON.length>12?" mo":""}" aria-label="월 선택">${MON.map(m=>`<a href="${href(v,m)}" class="${m===ym?'on':''}" ${m===ym?'aria-current="true"':''} title="${span(ps(m),pe(m))}">${m.startsWith(YEAR+'-')?'':`’${m.slice(2,4)} `}${+m.slice(5)}월</a>`).join('')}</div>`;
