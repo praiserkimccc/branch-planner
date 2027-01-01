@@ -362,7 +362,7 @@ day(){const q=between(cur,cur),a=weekStart(cur),rt=recTodo(cur,cur);
  <div class="wks">${[...Array(7)].map((_,i)=>{const d=add(a,i),x=sums(between(d,d)),o=!okd(d);return `<${o?'span':'a'} class="${d===cur?'on':''} ${o?'x':''}" ${o?'':`href="${href('day',d)}"`} ${d===cur?'aria-current="date"':''} aria-label="${kd(d)}"><small class="${dcls(d)}">${WD[i]}</small><b class="${dcls(d)}">${D(d).getDate()}</b><i class="num">${x.exp?'−'+sh(x.exp):x.inc?'+'+sh(x.inc):''}</i></${o?'span':'a'}>`}).join('')}</div>
  ${sumBox(sums(q))}
  <div class="acts" style="margin:14px 0"><a class="btn g sm" href="${href('week')}">이 주 보기</a><a class="btn g sm" href="${href('month')}">${+cur.slice(5,7)}월 보기</a></div>
- <section class="sec" style="margin-top:0"><div>${q.length?q.map(t=>txRow(t)).join(''):none('이날')}</div>${addBtns}</section>${rt.length?`<section class="sec" style="gap:4px"><h2>이날 예정된 정기 항목</h2><div>${rt.map(r=>recRow(r)).join('')}</div></section>`:''}`},
+ <section class="sec key" style="margin-top:0"><div>${q.length?q.map(t=>txRow(t)).join(''):none('이날')}</div>${addBtns}</section>${rt.length?`<section class="sec" style="gap:4px"><h2>이날 예정된 정기 항목</h2><div>${rt.map(r=>recRow(r)).join('')}</div></section>`:''}`},
 list(){const n=F.as.length+F.cs.length+(F.k?1:0)+(F.f?1:0)+(F.gv?1:0)+(F.from!==MIN||F.to!==MAX?1:0);
  return `<div class="head"><h1>내역</h1><span class="sp"></span><div class="acts"><button class="btn g sm" data-act="xl" data-f="1">결과 엑셀로</button><button class="btn g sm" data-act="pdf" data-f="1">결과 PDF로</button></div></div>
  <div class="card" style="display:grid;gap:12px"><input id="q" type="search" placeholder="내용, 태그, 분류, 자산, 금액으로 검색" value="${esc(F.q)}" aria-label="전체 검색">
