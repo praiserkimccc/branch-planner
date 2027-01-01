@@ -75,7 +75,7 @@ function derive(){
  PJ=arr('proj').sort((a,b)=>(a.ord||0)-(b.ord||0));PM=Object.fromEntries(PJ.map(p=>[p.id,p]));
  {const w=(l,id,x)=>l.map(c=>c.id===id?{...c,s:PJ.map(p=>({id:x+'~'+p.id,n:p.n,h:!!p.done}))}:c);CAT={income:w(CAT.income,'iprj','i'),expense:w(CAT.expense,'eprj','e')}}
  CM={};SM={};for(const k of['income','expense'])for(const c of CAT[k]){CM[c.id]={...c,k};for(const q of c.s||[])SM[q.id]={...q,p:c.id}}
- CM.refund={id:'refund',n:'환불',k:'income'};CM.point={id:'point',n:'적립',k:'income'};RF={};GP={};for(const t of TX){if(t.c==='refund'&&t.of)(RF[t.of]||=[]).push(t);if(t.gp)(GP[t.gp]||=[]).push(t)}
+ CM.refund={id:'refund',n:'환불',k:'income'};CM.point={id:'point',n:'포인트',k:'income'};RF={};GP={};for(const t of TX){if(t.c==='refund'&&t.of)(RF[t.of]||=[]).push(t);if(t.gp)(GP[t.gp]||=[]).push(t)}
  UI=COL.conf.get('ui')||{};{const c=COL.conf.get('period');setPer(c&&c.s>=1&&c.s<=31?{s:+c.s,n:c.n==='e'?'e':'s',w:!!c.w}:PDEF)}
  SET={};FREE=[];for(const t of TX)if(t.k==='out'&&t.st>0)SET[t.id]={t,want:t.st,got:0,from:[]};
  for(const t of TX)if(t.k==='in'&&t.c==='settle'){if(SET[t.sl]){SET[t.sl].got+=t.a;SET[t.sl].from.push(t)}else FREE.push(t)}
@@ -85,8 +85,8 @@ function balances(d){const s=startAt(d);if(!s)return null;const b={};for(const a
  for(const t of TX){if(t.by||t.d<s.d||t.d>d)continue;if(t.k==='in')b[t.s]=(b[t.s]||0)+t.a;else{b[t.s]=(b[t.s]||0)-t.a;if(t.k==='tr')b[t.t]=(b[t.t]||0)+t.a}}return b}
 const total=b=>b?Object.values(b).reduce((x,y)=>x+y,0):null;
 /* inc0·exp0은 누가 냈든 전부, incOf·expOf는 내 돈만. by는 프로젝트 돈을 낸 다른 사람이고, 그 기록에는 내 자산이 없다 */
-const inc0=t=>t.k==='in'&&t.c!=='settle'&&t.c!=='refund'&&t.c!=='point'?t.a:0,incOf=t=>t.by?0:inc0(t),byN=t=>t.by?pjOf(t)?.who?.find(w=>w.id===t.by)?.n||'다른 사람':'나',rfOf=id=>(RF[id]||[]).reduce((a,t)=>a+t.a,0),exp0=t=>t.k==='out'?Math.max(0,t.a-(t.st||0)-rfOf(t.id)):0,expOf=t=>t.by?0:exp0(t);
-const sums=l=>{const r={inc:0,exp:0,tr:0,so:0,si:0,rf:0,pt:0};for(const t of l){r.inc+=incOf(t);r.exp+=expOf(t);if(t.k==='tr')r.tr+=t.a;r.so+=t.k==='out'?t.st||0:0;if(t.k==='in'&&t.c==='settle')r.si+=t.a;if(t.c==='refund')r.rf+=t.a;if(t.c==='point')r.pt+=t.a}return r};
+const inc0=t=>t.k==='in'&&t.c!=='settle'&&t.c!=='refund'?t.a:0,incOf=t=>t.by?0:inc0(t),byN=t=>t.by?pjOf(t)?.who?.find(w=>w.id===t.by)?.n||'다른 사람':'나',rfOf=id=>(RF[id]||[]).reduce((a,t)=>a+t.a,0),exp0=t=>t.k==='out'?Math.max(0,t.a-(t.st||0)-rfOf(t.id)):0,expOf=t=>t.by?0:exp0(t);
+const sums=l=>{const r={inc:0,exp:0,tr:0,so:0,si:0,rf:0};for(const t of l){r.inc+=incOf(t);r.exp+=expOf(t);if(t.k==='tr')r.tr+=t.a;r.so+=t.k==='out'?t.st||0:0;if(t.k==='in'&&t.c==='settle')r.si+=t.a;if(t.c==='refund')r.rf+=t.a;}return r};
 /* 만족도: g 좋아요, m 보통, b 후회 */
 const SAT={g:['😊','좋아요'],m:['😐','보통'],b:['😥','후회']};
 const budAt=ym=>{let b=null;for(const v of COL.conf.get('bud')?.v||[])if(v.m<=ym&&(!b||v.m>b.m))b=v;return b&&(b.t||Object.values(b.c||{}).some(Boolean))?b:null};
@@ -165,7 +165,7 @@ const txRow=(t,as)=>{ // as: 자산 필터가 하나일 때 그 자산 입장에
  return `<button class="tx${bad?' w':''}" data-act="edit" data-id="${esc(t.id)}"><span class="ct ${t.k==='tr'?'cx':tn(t.c)}" data-act="pick" data-c="${esc(t.k==='tr'?'':t.c)}" title="이 분류만 보기">${ct}</span><span class="bd">${bd}${sub.length?`<small>${sub.join(' · ')}</small>`:''}</span><span class="am">${am}</span></button>`};
 const tile=(c,l,v)=>`<div class="${c}"><span>${l}</span><b class="num">${v==null?'–':v+'<em>원</em>'}</b></div>`;
 const sumBox=(s,lab,bal)=>`<div class="sum${lab?'':' t3'}">${tile('ti','총수입',won(s.inc))}${tile('to','총지출',won(s.exp))}${tile('','수입 − 지출',sg(s.inc-s.exp))}${lab?tile('ta',lab,bal==null?null:won(bal)):''}</div>
- <p class="mu">${s.tr||s.so||s.si||s.rf||s.pt?`총수입·총지출에서 뺀 금액: 이동 ${won(s.tr)}원, 정산 낸 돈 ${won(s.so)}원, 정산 받은 돈 ${won(s.si)}원${s.rf?`, 환불 ${won(s.rf)}원`:''}${s.pt?`, 포인트 적립 ${won(s.pt)}원`:''}`:'시작금액, 이동, 정산은 총수입·총지출에 넣지 않아요.'}</p>`;
+ <p class="mu">${s.tr||s.so||s.si||s.rf?`총수입·총지출에서 뺀 금액: 이동 ${won(s.tr)}원, 정산 낸 돈 ${won(s.so)}원, 정산 받은 돈 ${won(s.si)}원${s.rf?`, 환불 ${won(s.rf)}원`:''}`:'시작금액, 이동, 정산은 총수입·총지출에 넣지 않아요.'}</p>`;
 const nav=(v,p,n)=>`<div class="acts"><a class="btn g sm" aria-label="이전" href="${href(v,clamp(p))}">◀</a><button class="btn g sm" data-act="today">오늘</button><a class="btn g sm" aria-label="다음" href="${href(v,clamp(n))}">▶</a></div>`;
 const alerts=(ym,noRec)=>{const b=badSet(),n=b.length+FREE.length,L=noRec?[]:recList(ym).filter(r=>!r.done&&!r.skip);
  return(n?`<div class="al w"><span><b>정산이 맞지 않아요.</b> ${b.length?`덜 받거나 더 받은 정산 ${b.length}건`:''}${b.length&&FREE.length?', ':''}${FREE.length?`지출에 연결되지 않은 정산 입금 ${FREE.length}건`:''}</span><a class="btn r sm" href="#settle">정산 확인</a></div>`:'')+
@@ -237,7 +237,7 @@ const HELP=[
 ['포인트 적립','assets','자산 보기',[
  '지출을 적을 때 <b>포인트 적립</b>을 누르면 쌓인 포인트도 함께 적을 수 있어요. 금액을 직접 적거나 1%, 3%처럼 골라요.',
  '포인트 자산이 없으면 그 자리에서 새로 만들 수 있어요. 네이버페이처럼 충전머니에 쌓이는 포인트는 충전머니를 고르세요.',
- '적립한 포인트는 자산에만 더해지고 총수입에는 넣지 않아요. 나중에 포인트로 내면 그때 지출로 적으세요.']],
+ '적립한 포인트는 자산에 더해지고 <b>수입</b>으로 잡혀요. 나중에 포인트로 내면 그때 지출로 적으세요.']],
 ['충전머니','assets','자산 보기',[
  '네이버페이, 카카오페이, 쿠팡처럼 충전해서 쓰는 돈이에요. 자산에서 충전머니로 하나씩 만들어 두세요.',
  '지출의 자산으로 충전머니를 고르면 남은 돈을 보고, 모자라면 <b>충전도 함께 적기</b>가 저절로 켜져요. 금액은 1만 원 단위로 채워지고 바꿀 수 있어요.',
@@ -457,10 +457,10 @@ const itSum=x=>{const t=x.items.reduce((a,q)=>a+(q.b||0),0);return t?`항목 합
 /* 충전머니로 낸 지출: 충전(이동)을 함께 적는다. 이동의 id는 지출 id + '-c' */
 const isCh=x=>x.k==='out'&&!x.ln&&AM[x.s]?.t==='충전머니',chOf=id=>id?TM[id+'-c']:null;
 const ck=x=>x.gp||x.id;
-/* 포인트 적립: 지출과 함께 적는다. 수입 모양의 기록(분류 point)이고 id는 지출 id + '-p'. 총수입에는 넣지 않는다 */
+/* 포인트 적립: 지출과 함께 적는다. 수입 모양의 기록(분류 point)이고 id는 지출 id + '-p'. 총수입에 넣는다 */
 const ptOf=id=>id?TM[id+'-p']:null,ptA=x=>A.filter(a=>(a.t==='포인트'||a.t==='충전머니')&&(!a.h||a.id===x.pts)).sort((a,b)=>(a.t!=='포인트')-(b.t!=='포인트'));
 const ptDef=x=>{const ok=new Set(ptA(x).map(a=>a.id)),l=TX.filter(t=>t.c==='point'&&ok.has(t.s)),q=l.filter(t=>(TM[t.of]||GP[t.of]?.[0])?.s===x.s).at(-1)||l.at(-1);return q?.s||ptA(x).find(a=>a.t==='포인트')?.id||'+'};
-const ptBox=x=>{if(x.k!=='out'||x.by||x.ln||!x.pt)return'';if(!x.pts)x.pts=ptDef(x);return `<div class="box"><div class="fg"><label class="f">적립된 포인트<input class="amt" id="d-pta" data-f="pta" inputmode="numeric" autocomplete="off" value="${x.pta?won(x.pta):''}" placeholder="0"></label><label class="f">어디에 쌓였나요<select id="d-pts" data-f="pts">${ptA(x).map(a=>`<option value="${esc(a.id)}" ${a.id===x.pts?'selected':''}>${esc(a.n)}</option>`).join('')}<option value="+" ${x.pts==='+'?'selected':''}>+ 새 포인트 만들기</option></select></label></div>${x.pts==='+'?`<label class="f">새 포인트 이름<input id="d-ptn" data-f="ptn" autocomplete="off" value="${esc(x.ptn||'')}" placeholder="예: 네이버페이 포인트"></label>`:''}${x.a>0?`<div class="chips">${[.5,1,3,5,10].map(p=>[p,Math.floor(x.a*p/100)]).filter(q=>q[1]>0).map(([p,v])=>`<button type="button" class="chip" data-act="dpta" data-n="${v}">${p}% (${won(v)})</button>`).join('')}</div>`:''}<p class="mu">고른 자산에 더해지고, 총수입에는 넣지 않아요.</p></div>`};
+const ptBox=x=>{if(x.k!=='out'||x.by||x.ln||!x.pt)return'';if(!x.pts)x.pts=ptDef(x);return `<div class="box"><div class="fg"><label class="f">적립된 포인트<input class="amt" id="d-pta" data-f="pta" inputmode="numeric" autocomplete="off" value="${x.pta?won(x.pta):''}" placeholder="0"></label><label class="f">어디에 쌓였나요<select id="d-pts" data-f="pts">${ptA(x).map(a=>`<option value="${esc(a.id)}" ${a.id===x.pts?'selected':''}>${esc(a.n)}</option>`).join('')}<option value="+" ${x.pts==='+'?'selected':''}>+ 새 포인트 만들기</option></select></label></div>${x.pts==='+'?`<label class="f">새 포인트 이름<input id="d-ptn" data-f="ptn" autocomplete="off" value="${esc(x.ptn||'')}" placeholder="예: 네이버페이 포인트"></label>`:''}${x.a>0?`<div class="chips">${[.5,1,3,5,10].map(p=>[p,Math.floor(x.a*p/100)]).filter(q=>q[1]>0).map(([p,v])=>`<button type="button" class="chip" data-act="dpta" data-n="${v}">${p}% (${won(v)})</button>`).join('')}</div>`:''}<p class="mu">고른 자산에 더해지고, 수입으로 기록돼요.</p></div>`};
 const ptDraw=()=>{const e=$('#d-pt');if(e&&DL?.kind==='tx')e.innerHTML=ptBox(DL.x)};
 /* 이 기록(과 묶음, 충전)을 적기 직전의 잔액 */
 const chBal=x=>{const st=startAt(x.d);if(!st)return 0;const own=new Set([x.id,ck(x)&&ck(x)+'-c',ck(x)&&ck(x)+'-p',...(x.sp||[]).map(q=>q.id),...(x.drop||[])].filter(Boolean)),f=TX.findIndex(t=>own.has(t.id));let b=(st.o||{})[x.s]||0;
@@ -718,7 +718,7 @@ const J='js/';
 function pack(filtered){let a,b,l;if(filtered){l=found().slice().sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);a=F.from;b=F.to}else{[a,b]=XR();l=between(a,b)}
  const rows=[];for(const t of l){const w=WD[wd(t.d)],g=(t.g||[]).map(x=>'#'+x).join(' ');
   if(t.k==='tr'){rows.push([t.d,w,'이동 출금','이동','',an(t.s)+' → '+an(t.t),an(t.s),0,t.a,0,0,0,g],[t.d,w,'이동 입금','이동','',an(t.s)+' → '+an(t.t),an(t.t),t.a,0,0,0,0,g])}
-  else rows.push([t.d,w,t.c==='refund'?'환불':t.c==='point'?'포인트 적립':t.k==='in'?'수입':'지출',cn(t.c),sn(t)+(itOf(t)?' · '+itOf(t).n:''),t.n||'',t.by?byN(t)+' (내 자산 아님)':an(t.s),t.k==='in'?t.a:0,t.k==='out'?t.a:0,incOf(t),expOf(t),t.k==='out'?t.st||0:t.c==='settle'?t.a:0,g,SAT[t.f]?.[1]||'',t.gv?'사준 것':''])}
+  else rows.push([t.d,w,t.c==='refund'?'환불':t.k==='in'?'수입':'지출',cn(t.c),sn(t)+(itOf(t)?' · '+itOf(t).n:''),t.n||'',t.by?byN(t)+' (내 자산 아님)':an(t.s),t.k==='in'?t.a:0,t.k==='out'?t.a:0,incOf(t),expOf(t),t.k==='out'?t.st||0:t.c==='settle'?t.a:0,g,SAT[t.f]?.[1]||'',t.gv?'사준 것':''])}
  const ms=MON.filter(m=>m>=a.slice(0,7)&&m<=b.slice(0,7)).map(m=>{const q=l.filter(t=>t.d.startsWith(m));return{m,...sums(q),bad:satOf(q).b}});
  /* 재설정이 있으면 시작점마다 따로 계산 */
  const segs=filtered?[]:ST.map((x,i)=>({x,f:x.d>a?x.d:a,z:ST[i+1]&&add(ST[i+1].d,-1)<b?add(ST[i+1].d,-1):b})).filter(g=>g.f<=g.z);
